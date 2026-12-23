@@ -179,7 +179,7 @@ def test_pipeline_pretrain_stage_builds_commands(tmp_path, monkeypatch):
                                      "--d_model", "640", "--n_layers", "10", "--n_heads", "10", "--pretrain_hours", "7.5"])
     rp.main()
     cfg = yaml.safe_load((root / "configs" / "exp_p8_pretrain.yaml").read_text())
-    assert cfg["training"]["grad_accum_steps"] == 8 and cfg["pretrain"]["mix"]["web"] == 0.4
+    assert cfg["training"]["grad_accum_steps"] == 8 and cfg["pretrain"]["mix"]["web"] == 0.8
     choice = json.loads((root / "results" / "checkpoints" / "p8_pretrain" / "model_choice.json").read_text())
     assert choice["d_model"] == 640 and choice["n_layers"] == 10
     assert any("--nproc_per_node=2" in " ".join(c) and "src.pretrain" in c for c in calls)

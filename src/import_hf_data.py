@@ -30,7 +30,6 @@ import re
 from pathlib import Path
 
 DATASETS = [
-    ("llm-jp/databricks-dolly-15k-ja", "dolly"),
     ("llm-jp/oasst1-21k-ja", "oasst1"),
     ("llm-jp/oasst2-33k-ja", "oasst2"),
 ]

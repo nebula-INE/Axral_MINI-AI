@@ -247,10 +247,11 @@ def main() -> None:
     ap.add_argument("--sft_dir", default="/kaggle/working/hf_import_p7")
     ap.add_argument("--yardstick", default="eval_sets/yardstick_v1.jsonl")
     ap.add_argument("--include_existing_hf", default=None,
-                    help="既存の hf_import ディレクトリ（dolly/oasst）。指定すると、指示データに加える")
+                    help="既存の hf_import ディレクトリ（Dolly/oasst）。CC BY-SA データは --include_sa が必要")
     for name in ("wiki", "web", "code", "vanilla", "code_instr"):
         ap.add_argument(f"--{name}_dataset", default=None, help=f"{name} のHFデータセット名（候補を差し替える）")
         ap.add_argument(f"--{name}_local", default=None, help=f"{name} のローカルファイル（jsonl/parquet）")
+    ap.add_argument("--include_sa", action="store_true", help="CC BY-SAのデータ（Wikipedia・vanilla）も使う。既定は使わない")
     ap.add_argument("--wiki_config", default=None)
     ap.add_argument("--wiki_max_docs", type=int, default=0)
     ap.add_argument("--wiki_max_chars", type=int, default=0, help="Wikipediaの合計文字数の上限（0なら全部）")
@@ -284,7 +285,7 @@ def main() -> None:
         writers = {b: (out_dir / f"pretrain.{b}.jsonl").open("w", encoding="utf-8") for b in ("train", "val")}
         try:
             wiki_cands = [(args.wiki_dataset, args.wiki_config)] if args.wiki_dataset else WIKI_CANDIDATES
-            ds, used = _open_stream(wiki_cands, args.wiki_local, "wiki")
+            ds, used = _open_stream(wiki_cands, args.wiki_local, "wiki") if args.include_sa else (None, None)
             if ds is not None:
                 print(f"日本語Wikipedia: {used}")
                 first_cols = []
@@ -399,7 +400,7 @@ def main() -> None:
             return kept
 
         v_cands = [(args.vanilla_dataset, None)] if args.vanilla_dataset else VANILLA_CANDIDATES
-        ds, used = _open_stream(v_cands, args.vanilla_local, "vanilla")
+        ds, used = _open_stream(v_cands, args.vanilla_local, "vanilla") if args.include_sa else (None, None)
         if ds is not None:
             n = add_items(ds, "vanilla", "qa", args.sft_max_vanilla, args.vanilla_max_q, args.vanilla_max_a)
             print(f"llm-japanese-dataset-vanilla({used}): {n:,}件を採用")
@@ -426,7 +427,8 @@ def main() -> None:
                         for line in f:
                             if line.strip():
                                 it = json.loads(line)
-                                if it["input"] not in seen_q:
+                                sa = (it.get("meta") or {}).get("source") in ("dolly", "vanilla", "wiki_lead")
+                                if it["input"] not in seen_q and (args.include_sa or not sa):
                                     seen_q.add(it["input"])
                                     items.append(it)
             print(f"既存の指示データ(dolly/oasst)を追加: {args.include_existing_hf}")
